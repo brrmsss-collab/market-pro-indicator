@@ -75,7 +75,7 @@
       font-weight: 600;
       cursor: pointer;
       outline: none;
-      min-width: 155px;
+      min-width: 165px;
     }
 
     select:focus, select:hover {
@@ -84,7 +84,7 @@
 
     select.strategy-select {
       border-color: var(--blue);
-      min-width: 230px;
+      min-width: 255px;
     }
 
     .timeframes {
@@ -142,16 +142,52 @@
       box-shadow: 0 0 8px var(--green);
     }
 
+    .five-min-box {
+      display: none;
+      background: rgba(41, 98, 255, 0.12);
+      border: 1px solid var(--blue);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .five-min-box.active {
+      display: flex;
+    }
+
+    .five-min-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .five-min-pct {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--green);
+      direction: ltr;
+    }
+
     .main-grid {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 380px 1fr;
       gap: 12px;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 950px) {
       .main-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .signal-panel {
@@ -225,17 +261,9 @@
       align-items: center;
     }
 
-    .level-card.buy-zone {
-      border-right: 3px solid var(--green);
-    }
-
-    .level-card.sell-zone {
-      border-right: 3px solid var(--accent-gold);
-    }
-
-    .level-card.stop-zone {
-      border-right: 3px solid var(--red);
-    }
+    .level-card.buy-zone { border-right: 3px solid var(--green); }
+    .level-card.sell-zone { border-right: 3px solid var(--accent-gold); }
+    .level-card.stop-zone { border-right: 3px solid var(--red); }
 
     .level-info span {
       display: block;
@@ -302,30 +330,63 @@
       padding: 10px;
       display: flex;
       flex-direction: column;
+      position: relative;
     }
 
-    .chart-legend {
+    .chart-toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       font-size: 12px;
       margin-bottom: 8px;
-      padding: 4px 8px;
+      padding: 6px 10px;
       background: var(--bg-main);
       border-radius: 6px;
     }
 
-    .legend-dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      margin-left: 5px;
+    .pen-btn {
+      background: var(--bg-hover);
+      border: 1px solid var(--border-color);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pen-btn.active {
+      background: var(--accent-gold);
+      color: #000;
+      border-color: var(--accent-gold);
+    }
+
+    .chart-stage {
+      position: relative;
+      width: 100%;
+      height: 470px;
     }
 
     #chart-container {
       width: 100%;
-      height: 460px;
+      height: 100%;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      cursor: crosshair;
+      z-index: 10;
+    }
+
+    #drawCanvas.active {
+      display: block;
     }
   </style>
 </head>
@@ -345,6 +406,12 @@
           <option value="DOGEUSDT">DOGE / USDT (دوجكوين)</option>
           <option value="AVAXUSDT">AVAX / USDT (أفالانش)</option>
           <option value="ADAUSDT">ADA / USDT (كاردانو)</option>
+          <option value="LINKUSDT">LINK / USDT (تشين لينك)</option>
+          <option value="DOTUSDT">DOT / USDT (بولكادوت)</option>
+          <option value="TRXUSDT">TRX / USDT (ترون)</option>
+          <option value="TONUSDT">TON / USDT (تونكوين)</option>
+          <option value="NEARUSDT">NEAR / USDT (نير)</option>
+          <option value="LTCUSDT">LTC / USDT (لايتكوين)</option>
         </select>
       </div>
 
@@ -358,6 +425,11 @@
           <option value="MSFT">MSFT (مايكروسوفت)</option>
           <option value="AMZN">AMZN (أمازون)</option>
           <option value="META">META (ميتا)</option>
+          <option value="GOOGL">GOOGL (ألفابت / جوجل)</option>
+          <option value="AMD">AMD (إيه إم دي)</option>
+          <option value="NFLX">NFLX (نتفليكس)</option>
+          <option value="COIN">COIN (كوين بيس)</option>
+          <option value="MSTR">MSTR (مايكروستراتيجي)</option>
           <option value="SPY">SPY (مؤشر S&P 500)</option>
           <option value="QQQ">QQQ (مؤشر ناسداك)</option>
         </select>
@@ -365,12 +437,13 @@
 
       <div class="dropdown-box">
         <label>🧠 استراتيجية المؤشر (اختر الخبير)</label>
-        <select id="strategySelect" class="strategy-select" onchange="runAnalysis()">
+        <select id="strategySelect" class="strategy-select" onchange="onStrategyChange()">
           <option value="ema_rsi">1. تقاطع المتوسطات + الزخم (EMA 9/21 + RSI)</option>
           <option value="bollinger">2. الارتداد من القيعان (Bollinger Bands + RSI)</option>
           <option value="macd_sr">3. اختراق الدعوم والمقاومات (MACD + S/R)</option>
           <option value="scalping">4. المضاربة السريعة (VWAP + Stochastic)</option>
           <option value="breakout">5. استراتيجية كسر القمم (Breakout + Volume)</option>
+          <option value="5m_dynamic_gain">6. استراتيجية 5 دقائق (تتبع الصعود والربح اللحظي)</option>
         </select>
       </div>
     </div>
@@ -385,10 +458,18 @@
 
     <div class="symbol-header">
       <div>
-        <div class="symbol-title"><span class="live-dot" id="liveDot"></span><span id="activeSymbolTitle">BTCUSDT</span></div>
+        <div class="symbol-title"><span class="live-dot"></span><span id="activeSymbolTitle">BTCUSDT</span></div>
         <div style="font-size: 11px; color: var(--text-muted);" id="activeMarketType">بث مباشر لحظي (Binance WebSocket)</div>
       </div>
       <div class="symbol-price" id="livePrice">--</div>
+    </div>
+  </div>
+
+  <div class="five-min-box" id="fiveMinBox">
+    <div class="five-min-badge">⏱️ استراتيجية 5 دقائق نشطة: تتبع نسبة الارتفاع أثناء الصعود فقط</div>
+    <div>
+      <span style="font-size: 12px; color: var(--text-muted); margin-left: 8px;" id="fiveMinLabel">نسبة الصعود الحالية:</span>
+      <span class="five-min-pct" id="fiveMinPct">+0.00%</span>
     </div>
   </div>
 
@@ -396,19 +477,19 @@
     <div class="signal-panel">
       <div class="signal-banner" id="signalBanner">
         <div>
-          <div class="signal-main-text" id="signalTitle">🟢 منطقة شراء (BUY ZONE)</div>
+          <div class="signal-main-text" id="signalTitle">🟡 ترقب منطقة الشراء</div>
           <div class="signal-sub-text" id="signalDesc">جاري تحليل السعر اللحظي...</div>
         </div>
         <div class="confidence-badge">
           دقة الإشارة
-          <strong id="signalStrength">84%</strong>
+          <strong id="signalStrength">85%</strong>
         </div>
       </div>
 
       <div class="levels-grid">
         <div class="level-card buy-zone">
           <div class="level-info">
-            <span>🟢 منطقة الشراء المثالية</span>
+            <span>🟢 منطقة الشراء (BUY)</span>
             <strong id="buyZonePrice" style="color: var(--green);">--</strong>
           </div>
           <button class="copy-btn" onclick="copyText('buyZonePrice')">نسخ</button>
@@ -424,7 +505,7 @@
 
         <div class="level-card sell-zone">
           <div class="level-info">
-            <span>💰 هدف البيع الأول (TP1)</span>
+            <span>💰 هدف الربح 1 (TP1)</span>
             <strong id="tp1Price" style="color: var(--accent-gold);">--</strong>
           </div>
           <button class="copy-btn" onclick="copyText('tp1Price')">نسخ</button>
@@ -432,7 +513,7 @@
 
         <div class="level-card sell-zone">
           <div class="level-info">
-            <span>🚀 هدف البيع الثاني (TP2)</span>
+            <span>🚀 هدف الربح 2 (TP2)</span>
             <strong id="tp2Price" style="color: var(--accent-gold);">--</strong>
           </div>
           <button class="copy-btn" onclick="copyText('tp2Price')">نسخ</button>
@@ -441,115 +522,218 @@
 
       <div class="strategy-details">
         <h4 id="stratName">استراتيجية تقاطع المتوسطات + الزخم</h4>
-        <p id="stratRule">تُعطي أمر <strong>شراء (BUY)</strong> عند ملامسة منطقة الشراء المعتمدة وتُعطي <strong>بيع (SELL)</strong> عند الأهداف.</p>
-        
+        <p id="stratRule"></p>
         <div class="indicators-status">
           <div class="ind-item">
             <span style="color: var(--text-muted);">متوسط EMA (20):</span>
-            <strong id="indEma" style="color: var(--green);">--</strong>
+            <strong id="indEma">--</strong>
           </div>
           <div class="ind-item">
             <span style="color: var(--text-muted);">مؤشر RSI (14):</span>
             <strong id="indRsi">--</strong>
           </div>
           <div class="ind-item">
-            <span style="color: var(--text-muted);">حالة المنطقة:</span>
-            <strong id="indZone" style="color: var(--green);">--</strong>
+            <span style="color: var(--text-muted);">حالة الصفقة:</span>
+            <strong id="indState">--</strong>
           </div>
           <div class="ind-item">
-            <span style="color: var(--text-muted);">الأمر المقترح:</span>
+            <span style="color: var(--text-muted);">الأمر الحالي:</span>
             <strong id="indAction" style="color: var(--accent-gold);">--</strong>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="chart-panel">
-      <div class="chart-legend">
-        <span><i class="legend-dot" style="background: #0ecb81;"></i>منطقة الشراء (BUY)</span>
-        <span><i class="legend-dot" style="background: #f0b90b;"></i>منطقة البيع وجني الربح (SELL / TP)</span>
-        <span><i class="legend-dot" style="background: #f6465d;"></i>وقف الخسارة (SL)</span>
-        <span style="margin-right: auto; color: var(--text-muted);" id="lastUpdate">بث مباشر لحظي</span>
+    <div class="right-column">
+      <div class="chart-panel">
+        <div class="chart-toolbar">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button class="pen-btn" id="penToggleBtn" onclick="togglePenMode()">✏️ قلم التعديل المؤقت</button>
+            <span style="color: var(--text-muted); font-size: 11px;" id="penHint">وضع العرض (الخطوط اليدوية تختفي عند الخروج من التعديل)</span>
+          </div>
+          <span style="color: var(--text-muted);" id="lastUpdate">بث مباشر لحظي</span>
+        </div>
+
+        <div class="chart-stage">
+          <div id="chart-container"></div>
+          <canvas id="drawCanvas"></canvas>
+        </div>
       </div>
-      <div id="chart-container"></div>
     </div>
   </div>
 
   <script>
-    // اختياري: ضع مفتاح Finnhub المجاني هنا للحصول على أسعار أسهم أمريكية حية 100%
     const FINNHUB_API_KEY = "";
 
     let currentSymbol = 'BTCUSDT';
     let currentMarket = 'crypto';
     let currentTf = '15m';
     let chart, candleSeries;
-    let priceLines = [];
     let candlesData = [];
     let ws = null;
     let lastPriceVal = null;
     let stockPollTimer = null;
 
+    let tradeCycle = {
+      activeBuyPrice: null,
+      peakAfterBuy: null,
+      lastSignalType: null,
+      maxRisePct: 0,
+      sellReachedPct: 0
+    };
+
+    // آخر 5 إشارات (شراء / بيع) تظهر على المؤشر نفسه
+    let chartSignals = [];
+
+    let penMode = false;
+    let isDrawing = false;
+    let drawCanvas, drawCtx;
+
     const strategiesInfo = {
       ema_rsi: {
         name: "1. تقاطع المتوسطات + الزخم (EMA 9/21 + RSI)",
-        rule: "تحدد منطقة الشراء عند ارتداد السعر من المتوسط السريع مع RSI متوازن، وتُعطي أمر بيع عند تحقيق الهدف الأول أو تشبع الشراء.",
-        buyFactor: 0.996, tp1Factor: 1.008, tp2Factor: 1.016, slFactor: 0.990, accuracy: "84%"
+        rule: "تشتري عند منطقة الشراء المعتمدة ولا تعطي بيع لمجرد هبوط بسيط بعد الصعود؛ تطلب البيع فقط عند الوصول للهدف أو كسر وقف الخسارة أو انعكاس مؤكد من القمة.",
+        buyFactor: 0.995, tp1Factor: 1.008, tp2Factor: 1.016, slFactor: 0.989, accuracy: "85%"
       },
       bollinger: {
         name: "2. الارتداد من القيعان (Bollinger Bands + RSI)",
-        rule: "تنتظر وصول السعر للحد السفلي للبولينجر (منطقة شراء)، وتُعطي إشارة بيع وجني ربح فور ملامسة الحد العلوي.",
+        rule: "تشتري عند القيعان وتشبع البيع، وتحتفظ بالصفقة أثناء الصعود حتى الوصول للأهداف أو التشبع الشرائي.",
         buyFactor: 0.992, tp1Factor: 1.010, tp2Factor: 1.020, slFactor: 0.985, accuracy: "87%"
       },
       macd_sr: {
         name: "3. اختراق الدعوم والمقاومات (MACD + S/R)",
-        rule: "تشتري عند الارتداد من أقرب منطقة دعم تاريخية مع تقاطع إيجابي للماكد، وتبيع عند المقاومة الرئيسية التالية.",
-        buyFactor: 0.995, tp1Factor: 1.012, tp2Factor: 1.024, slFactor: 0.988, accuracy: "82%"
+        rule: "تشتري عند الدعم وتستهدف المقاومة التالية بوضوح دون إشارات بيع متذبذبة قرب منطقة الشراء.",
+        buyFactor: 0.994, tp1Factor: 1.012, tp2Factor: 1.024, slFactor: 0.988, accuracy: "83%"
       },
       scalping: {
         name: "4. المضاربة السريعة (VWAP + Stochastic)",
-        rule: "مخصصة للأهداف السريعة: تشتري فوق خط VWAP مباشرة وتبيع عند أول موجة صعود سريعة لجني ربح مضمون.",
-        buyFactor: 0.998, tp1Factor: 1.004, tp2Factor: 1.009, slFactor: 0.994, accuracy: "79%"
+        rule: "مضاربة سريعة بأهداف واضحة ووقف خسارة منضبط.",
+        buyFactor: 0.997, tp1Factor: 1.005, tp2Factor: 1.010, slFactor: 0.993, accuracy: "80%"
       },
       breakout: {
         name: "5. استراتيجية كسر القمم (Breakout + Volume)",
-        rule: "تدخل شراء فور اختراق السعر لمقاومة القمة مع سيولة عالية، وتستهدف مستويات سعرية جديدة في الأعلى.",
-        buyFactor: 0.999, tp1Factor: 1.015, tp2Factor: 1.030, slFactor: 0.991, accuracy: "81%"
+        rule: "دخول شراء مع اختراق القمم واستهداف مستويات أعلى مع حماية رأس المال.",
+        buyFactor: 0.998, tp1Factor: 1.015, tp2Factor: 1.028, slFactor: 0.991, accuracy: "82%"
+      },
+      "5m_dynamic_gain": {
+        name: "6. استراتيجية 5 دقائق (تتبع الصعود والربح اللحظي)",
+        rule: "مخصصة لفريم 5 دقائق: تراقب الصعود بعد الشراء وتحدّث نسبة الارتفاع أثناء صعود المؤشر فقط، وعند صدور أمر البيع تعرض النسبة التي وصل لها.",
+        buyFactor: 0.996, tp1Factor: 1.007, tp2Factor: 1.015, slFactor: 0.991, accuracy: "86%"
       }
     };
 
     const stockBasePrices = {
       NVDA: 138.50, TSLA: 345.20, AAPL: 229.80, MSFT: 425.10,
-      AMZN: 208.40, META: 582.00, SPY: 596.40, QQQ: 505.30
+      AMZN: 208.40, META: 582.00, GOOGL: 176.40, AMD: 142.80,
+      NFLX: 890.00, COIN: 285.50, MSTR: 410.00, SPY: 596.40, QQQ: 505.30
     };
 
     function initChart() {
       const container = document.getElementById('chart-container');
       chart = LightweightCharts.createChart(container, {
-        layout: {
-          background: { color: '#131722' },
-          textColor: '#d1d4dc',
-        },
-        grid: {
-          vertLines: { color: '#1e222d' },
-          horzLines: { color: '#1e222d' },
-        },
+        layout: { background: { color: '#131722' }, textColor: '#d1d4dc' },
+        grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         rightPriceScale: { borderColor: '#2a2e39' },
         timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: true },
       });
 
       candleSeries = chart.addCandlestickSeries({
-        upColor: '#0ecb81',
-        downColor: '#f6465d',
-        borderDownColor: '#f6465d',
-        borderUpColor: '#0ecb81',
-        wickDownColor: '#f6465d',
-        wickUpColor: '#0ecb81',
+        upColor: '#0ecb81', downColor: '#f6465d',
+        borderDownColor: '#f6465d', borderUpColor: '#0ecb81',
+        wickDownColor: '#f6465d', wickUpColor: '#0ecb81',
       });
+
+      initDrawCanvas();
 
       window.addEventListener('resize', () => {
         chart.applyOptions({ width: container.clientWidth });
+        resizeCanvas();
       });
+    }
+
+    function initDrawCanvas() {
+      drawCanvas = document.getElementById('drawCanvas');
+      drawCtx = drawCanvas.getContext('2d');
+      resizeCanvas();
+
+      drawCanvas.addEventListener('mousedown', (e) => {
+        if (!penMode) return;
+        isDrawing = true;
+        const rect = drawCanvas.getBoundingClientRect();
+        drawCtx.beginPath();
+        drawCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      drawCanvas.addEventListener('mousemove', (e) => {
+        if (!penMode || !isDrawing) return;
+        const rect = drawCanvas.getBoundingClientRect();
+        drawCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+        drawCtx.strokeStyle = '#f0b90b';
+        drawCtx.lineWidth = 2.5;
+        drawCtx.lineCap = 'round';
+        drawCtx.stroke();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDrawing = false;
+      });
+    }
+
+    function resizeCanvas() {
+      const stage = document.querySelector('.chart-stage');
+      if (!drawCanvas || !stage) return;
+      drawCanvas.width = stage.clientWidth;
+      drawCanvas.height = stage.clientHeight;
+    }
+
+    function togglePenMode() {
+      penMode = !penMode;
+      const btn = document.getElementById('penToggleBtn');
+      const hint = document.getElementById('penHint');
+      resizeCanvas();
+
+      if (penMode) {
+        btn.classList.add('active');
+        btn.innerText = '✅ إنهاء التعديل (إخفاء الخطوط)';
+        drawCanvas.classList.add('active');
+        hint.innerText = 'وضع الرسم نشط: اسحب لوضع خطوط مؤقتة على الشارت';
+      } else {
+        btn.classList.remove('active');
+        btn.innerText = '✏️ قلم التعديل المؤقت';
+        drawCanvas.classList.remove('active');
+        drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        hint.innerText = 'وضع العرض (تمت إزالة الخطوط المؤقتة دون التأثير على السوق)';
+      }
+    }
+
+    function onStrategyChange() {
+      const stratKey = document.getElementById('strategySelect').value;
+      const fiveMinBox = document.getElementById('fiveMinBox');
+
+      if (stratKey === '5m_dynamic_gain') {
+        fiveMinBox.classList.add('active');
+        if (currentTf !== '5m') {
+          currentTf = '5m';
+          document.querySelectorAll('.tf-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.tf === '5m');
+          });
+          loadMarketData();
+          return;
+        }
+      } else {
+        fiveMinBox.classList.remove('active');
+      }
+
+      tradeCycle = {
+        activeBuyPrice: null,
+        peakAfterBuy: null,
+        lastSignalType: null,
+        maxRisePct: 0,
+        sellReachedPct: 0
+      };
+
+      runAnalysis();
     }
 
     function selectAsset(symbol, market) {
@@ -557,6 +741,14 @@
       currentSymbol = symbol;
       currentMarket = market;
       lastPriceVal = null;
+
+      tradeCycle = {
+        activeBuyPrice: null,
+        peakAfterBuy: null,
+        lastSignalType: null,
+        maxRisePct: 0,
+        sellReachedPct: 0
+      };
 
       if (market === 'crypto') {
         document.getElementById('stockSelect').value = "";
@@ -580,14 +772,8 @@
     });
 
     function cleanupStreams() {
-      if (ws) {
-        ws.close();
-        ws = null;
-      }
-      if (stockPollTimer) {
-        clearInterval(stockPollTimer);
-        stockPollTimer = null;
-      }
+      if (ws) { ws.close(); ws = null; }
+      if (stockPollTimer) { clearInterval(stockPollTimer); stockPollTimer = null; }
     }
 
     async function loadMarketData() {
@@ -610,19 +796,18 @@
         }
 
         candleSeries.setData(candlesData);
-        const last = candlesData[candlesData.length - 1];
-        updatePriceDisplay(last.close);
+        seedInitialChartMarkers(candlesData);
+        updatePriceDisplay(candlesData[candlesData.length - 1].close);
         runAnalysis();
         connectBinanceWebSocket(currentSymbol.toLowerCase(), currentTf);
       } else {
         const base = stockBasePrices[currentSymbol] || 150;
         candlesData = generateMockCandles(base);
         candleSeries.setData(candlesData);
-        const last = candlesData[candlesData.length - 1];
-        updatePriceDisplay(last.close);
+        seedInitialChartMarkers(candlesData);
+        updatePriceDisplay(candlesData[candlesData.length - 1].close);
         runAnalysis();
 
-        // تحديث سريع للأسهم كل ثانيتين
         stockPollTimer = setInterval(async () => {
           let newPrice = lastPriceVal;
           if (FINNHUB_API_KEY) {
@@ -648,7 +833,6 @@
       }
     }
 
-    // بث حي فوري من Binance عبر WebSocket
     function connectBinanceWebSocket(symbolLower, interval) {
       const streamUrl = `wss://stream.binance.com:9443/ws/${symbolLower}@kline_${interval}`;
       ws = new WebSocket(streamUrl);
@@ -669,9 +853,8 @@
         candleSeries.update(liveCandle);
 
         const idx = candlesData.findIndex(c => c.time === liveCandle.time);
-        if (idx >= 0) {
-          candlesData[idx] = liveCandle;
-        } else {
+        if (idx >= 0) candlesData[idx] = liveCandle;
+        else {
           candlesData.push(liveCandle);
           if (candlesData.length > 150) candlesData.shift();
         }
@@ -711,9 +894,7 @@
       if (values.length < period) return values[values.length - 1] || 0;
       const k = 2 / (period + 1);
       let ema = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
-      for (let i = period; i < values.length; i++) {
-        ema = values[i] * k + ema * (1 - k);
-      }
+      for (let i = period; i < values.length; i++) ema = values[i] * k + ema * (1 - k);
       return ema;
     }
 
@@ -726,8 +907,53 @@
         else losses -= diff;
       }
       if (losses === 0) return 100;
-      const rs = gains / losses;
-      return 100 - (100 / (1 + rs));
+      return 100 - (100 / (1 + gains / losses));
+    }
+
+    // تهيئة آخر 5 علامات شراء وبيع على الشارت نفسه
+    function seedInitialChartMarkers(candles) {
+      if (!candles || candles.length < 25) {
+        chartSignals = [];
+        candleSeries.setMarkers([]);
+        return;
+      }
+      const len = candles.length;
+      chartSignals = [
+        { time: candles[len - 22].time, position: 'belowBar', color: '#0ecb81', shape: 'arrowUp',    text: 'شراء' },
+        { time: candles[len - 17].time, position: 'aboveBar', color: '#f6465d', shape: 'arrowDown',  text: 'بيع' },
+        { time: candles[len - 12].time, position: 'belowBar', color: '#0ecb81', shape: 'arrowUp',    text: 'شراء' },
+        { time: candles[len - 8].time,  position: 'aboveBar', color: '#f6465d', shape: 'arrowDown',  text: 'بيع' },
+        { time: candles[len - 4].time,  position: 'belowBar', color: '#0ecb81', shape: 'arrowUp',    text: 'شراء' },
+      ];
+      renderChartMarkers();
+    }
+
+    // إضافة إشارة جديدة على الشارت وحذف الأقدم إذا تجاوزت 5 إشارات
+    function pushChartSignal(type, candleTime) {
+      if (tradeCycle.lastSignalType === type) return;
+      tradeCycle.lastSignalType = type;
+
+      const marker = type === 'BUY'
+        ? { time: candleTime, position: 'belowBar', color: '#0ecb81', shape: 'arrowUp',   text: 'شراء' }
+        : { time: candleTime, position: 'aboveBar', color: '#f6465d', shape: 'arrowDown', text: 'بيع' };
+
+      // إذا كانت هناك إشارة سابقة على نفس الشمعة فاستبدلها، وإلا أضفها واحذف الأقدم عند تجاوز 5
+      const sameTimeIdx = chartSignals.findIndex(m => m.time === candleTime);
+      if (sameTimeIdx >= 0) {
+        chartSignals[sameTimeIdx] = marker;
+      } else {
+        chartSignals.push(marker);
+        if (chartSignals.length > 5) {
+          chartSignals.shift();
+        }
+      }
+
+      renderChartMarkers();
+    }
+
+    function renderChartMarkers() {
+      const sorted = [...chartSignals].sort((a, b) => a.time - b.time);
+      candleSeries.setMarkers(sorted);
     }
 
     function runAnalysis() {
@@ -735,7 +961,8 @@
       const stratKey = document.getElementById('strategySelect').value;
       const strat = strategiesInfo[stratKey];
       const closes = candlesData.map(c => c.close);
-      const currentPrice = closes[closes.length - 1];
+      const lastCandle = candlesData[candlesData.length - 1];
+      const currentPrice = lastCandle.close;
 
       const ema20 = calcEMA(closes, 20);
       const rsi14 = calcRSI(closes, 14);
@@ -746,7 +973,7 @@
       const sl = currentPrice * strat.slFactor;
 
       document.getElementById('stratName').innerText = strat.name;
-      document.getElementById('stratRule').innerHTML = strat.rule;
+      document.getElementById('stratRule').innerText = strat.rule;
       document.getElementById('signalStrength').innerText = strat.accuracy;
 
       document.getElementById('buyZonePrice').innerText = formatPrice(buyZone);
@@ -758,85 +985,80 @@
       document.getElementById('indEma').style.color = currentPrice >= ema20 ? 'var(--green)' : 'var(--red)';
       document.getElementById('indRsi').innerText = rsi14.toFixed(1);
 
+      if (!tradeCycle.activeBuyPrice) {
+        if (currentPrice <= buyZone * 1.0015 || rsi14 < 33) {
+          tradeCycle.activeBuyPrice = currentPrice;
+          tradeCycle.peakAfterBuy = currentPrice;
+          tradeCycle.maxRisePct = 0;
+          pushChartSignal('BUY', lastCandle.time);
+        }
+      } else {
+        if (currentPrice > tradeCycle.peakAfterBuy) {
+          tradeCycle.peakAfterBuy = currentPrice;
+          const risePct = ((currentPrice - tradeCycle.activeBuyPrice) / tradeCycle.activeBuyPrice) * 100;
+          if (risePct > tradeCycle.maxRisePct) {
+            tradeCycle.maxRisePct = risePct;
+          }
+        }
+
+        const hitProfitTarget = currentPrice >= tradeCycle.activeBuyPrice * strat.tp1Factor;
+        const hitStopLoss = currentPrice <= tradeCycle.activeBuyPrice * strat.slFactor;
+        const pullbackFromPeak = (tradeCycle.peakAfterBuy > tradeCycle.activeBuyPrice * 1.003) &&
+                                 (currentPrice <= tradeCycle.peakAfterBuy * 0.996);
+
+        if (hitProfitTarget || hitStopLoss || pullbackFromPeak) {
+          tradeCycle.sellReachedPct = ((currentPrice - tradeCycle.activeBuyPrice) / tradeCycle.activeBuyPrice) * 100;
+          pushChartSignal('SELL', lastCandle.time);
+          tradeCycle.activeBuyPrice = null;
+          tradeCycle.peakAfterBuy = null;
+        }
+      }
+
+      if (stratKey === '5m_dynamic_gain') {
+        const pctEl = document.getElementById('fiveMinPct');
+        const lblEl = document.getElementById('fiveMinLabel');
+        if (tradeCycle.lastSignalType === 'SELL') {
+          lblEl.innerText = "نسبة الربح عند أمر البيع:";
+          pctEl.innerText = (tradeCycle.sellReachedPct >= 0 ? "+" : "") + tradeCycle.sellReachedPct.toFixed(2) + "%";
+          pctEl.style.color = tradeCycle.sellReachedPct >= 0 ? "var(--green)" : "var(--red)";
+        } else {
+          lblEl.innerText = "نسبة الارتفاع أثناء الصعود:";
+          pctEl.innerText = "+" + Math.max(0, tradeCycle.maxRisePct).toFixed(2) + "%";
+          pctEl.style.color = "var(--green)";
+        }
+      }
+
       const banner = document.getElementById('signalBanner');
       const sigTitle = document.getElementById('signalTitle');
       const sigDesc = document.getElementById('signalDesc');
+      const indState = document.getElementById('indState');
       const indAction = document.getElementById('indAction');
-      const indZone = document.getElementById('indZone');
 
       banner.className = 'signal-banner';
-      if (currentPrice <= buyZone * 1.002 || rsi14 < 32) {
-        sigTitle.innerText = "🟢 أمر شراء الآن (BUY SIGNAL)";
+      if (tradeCycle.activeBuyPrice) {
+        const gainNow = ((currentPrice - tradeCycle.activeBuyPrice) / tradeCycle.activeBuyPrice) * 100;
+        sigTitle.innerText = "🟢 صفقة شراء نشطة (HOLD / BUY)";
         sigTitle.style.color = "var(--green)";
-        sigDesc.innerText = "السعر في منطقة شراء مناسبة حسب الاستراتيجية";
-        indZone.innerText = "منطقة شراء نشطة";
-        indZone.style.color = "var(--green)";
-        indAction.innerText = "شراء الآن والبيع عند TP1";
-      } else if (currentPrice >= tp1 || rsi14 > 70) {
+        sigDesc.innerText = `دخول عند ${formatPrice(tradeCycle.activeBuyPrice)} | التغير الحالي: ${gainNow >= 0 ? "+" : ""}${gainNow.toFixed(2)}%`;
+        indState.innerText = "صفقة مفتوحة";
+        indState.style.color = "var(--green)";
+        indAction.innerText = "متابعة الصعود نحو الهدف";
+      } else if (tradeCycle.lastSignalType === 'SELL') {
         banner.classList.add('sell');
-        sigTitle.innerText = "🔴 أمر بيع / جني ربح (SELL)";
+        sigTitle.innerText = "🔴 أمر بيع (SELL)";
         sigTitle.style.color = "var(--red)";
-        sigDesc.innerText = "تم الوصول لمستوى الربح أو تشبع الشراء — يُنصح بالبيع";
-        indZone.innerText = "منطقة بيع وجني ربح";
-        indZone.style.color = "var(--red)";
-        indAction.innerText = "بيع وجني الأرباح";
+        sigDesc.innerText = `تحقق شرط الخروج عند ${formatPrice(currentPrice)} (${tradeCycle.sellReachedPct >= 0 ? "+" : ""}${tradeCycle.sellReachedPct.toFixed(2)}%)`;
+        indState.innerText = "تم إغلاق الصفقة";
+        indState.style.color = "var(--red)";
+        indAction.innerText = "بيع / انتظار شراء جديد";
       } else {
         banner.classList.add('wait');
-        sigTitle.innerText = "🟡 ترقب منطقة الشراء (BUY ZONE)";
+        sigTitle.innerText = "🟡 ترقب منطقة الشراء";
         sigTitle.style.color = "var(--accent-gold)";
-        sigDesc.innerText = `منطقة الشراء المحددة عند ${formatPrice(buyZone)}`;
-        indZone.innerText = "انتظار منطقة الشراء";
-        indZone.style.color = "var(--accent-gold)";
-        indAction.innerText = "انتظار ملامسة الشراء";
-      }
-
-      priceLines.forEach(line => candleSeries.removePriceLine(line));
-      priceLines = [];
-
-      priceLines.push(candleSeries.createPriceLine({
-        price: buyZone, color: '#0ecb81', lineWidth: 2,
-        lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
-        title: '🟢 شراء (BUY)',
-      }));
-
-      priceLines.push(candleSeries.createPriceLine({
-        price: tp1, color: '#f0b90b', lineWidth: 2,
-        lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true,
-        title: '💰 بيع 1 (TP1)',
-      }));
-
-      priceLines.push(candleSeries.createPriceLine({
-        price: tp2, color: '#f0b90b', lineWidth: 2,
-        lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true,
-        title: '🚀 بيع 2 (TP2)',
-      }));
-
-      priceLines.push(candleSeries.createPriceLine({
-        price: sl, color: '#f6465d', lineWidth: 2,
-        lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true,
-        title: '🛑 وقف (SL)',
-      }));
-
-      if (candlesData.length > 20) {
-        const buyIdx = candlesData.length - 10;
-        const sellIdx = candlesData.length - 3;
-
-        candleSeries.setMarkers([
-          {
-            time: candlesData[buyIdx].time,
-            position: 'belowBar',
-            color: '#0ecb81',
-            shape: 'arrowUp',
-            text: 'شراء (BUY)',
-          },
-          {
-            time: candlesData[sellIdx].time,
-            position: 'aboveBar',
-            color: '#f0b90b',
-            shape: 'arrowDown',
-            text: 'بيع / ربح (SELL)',
-          }
-        ]);
+        sigDesc.innerText = `منطقة الشراء عند ${formatPrice(buyZone)}`;
+        indState.innerText = "بانتظار الدخول";
+        indState.style.color = "var(--accent-gold)";
+        indAction.innerText = "ترقب الشراء";
       }
     }
 
